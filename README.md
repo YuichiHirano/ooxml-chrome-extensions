@@ -3,7 +3,30 @@
 This project aims to bring read-only viewing of Office Open XML documents
 to Chrome using [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer).
 
-The project is in its initial setup phase. There is no installable extension yet.
+## Development
+
+Use Node.js 24 and the pnpm version specified in package.json.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+```
+
+Enable developer mode at `chrome://extensions`, choose **Load unpacked**,
+and select `dist/`. Click the extension icon to open a viewer tab.
+
+For browser tests, install Python 3.12 and run these commands in a virtual environment.
+
+```sh
+pip install -r tests/requirements.txt
+python -m playwright install chromium
+pnpm e2e
+```
+
+Set `CHROME_PATH` to test another Chrome binary. The tests use an isolated
+profile and synthetic files. The build bundles the viewer, its WASM parsers,
+workers and license notices locally.
 
 ## Contributing
 

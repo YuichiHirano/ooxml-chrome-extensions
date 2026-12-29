@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "OOXML Viewer",
+  "description": "Read Word, Excel and PowerPoint files locally in Chrome.",
+  "version": "0.0.1",
+  "action": { "default_title": "Open OOXML Viewer" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'none'; base-uri 'none'"
+  }
+}
