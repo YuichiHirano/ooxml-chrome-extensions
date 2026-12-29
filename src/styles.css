@@ -128,3 +128,20 @@ dialog h2 { margin: 0 0 12px; letter-spacing: -.5px }
 dialog p { margin: 12px 0 20px }
 dialog div { display: flex; justify-content: flex-end; gap: 10px }
 dialog button.primary, dialog button.secondary { margin: 0; padding: 9px 14px }
+body:has(main:not([hidden])) #sites { margin-left: 0; padding-inline: 8px }
+body:has(main:not([hidden])) #sites span { display: none }
+#settings input {
+  margin-top: 5px; width: 100%; font: inherit; padding: 9px;
+  border: 1px solid #b9c6df; border-radius: 8px;
+}
+#settings form p, #feedback { font-size: 13px }
+#settings ul { list-style: none; padding: 0 }
+#settings li {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; border-top: 1px solid var(--line); padding-block: 12px;
+}
+#settings li button { color: var(--accent); font-weight: 600 }
+@media (max-width: 680px) {
+  #sites span { display: none }
+  #filename { max-width: calc(100% - 207px) }
+}

@@ -1,3 +1,4 @@
+import { sitePattern } from '../src/sites'
 import { afterEach, expect, test, vi } from 'vitest'
 import { documentLink, download } from '../src/links'
 import { maxBytes } from '../src/formats'
@@ -10,7 +11,7 @@ test('accepts only direct HTTPS document paths without embedded credentials', ()
   expect(link.name).toBe('A B.XLSX')
   expect(link.url.href).toBe('https://files.example/A%20B.XLSX?key=test')
   expect(link.pattern).toBe('https://files.example/*')
-  for (const value of ['http://a/b.docx', 'file:///a.docx', 'https://user@a/b.xlsx',
+  for (const value of ['http://a/b.docx', 'file:///a.docx', 'https://*.example/x.docx', 'https://%2a/x.docx', 'https://user@a/b.xlsx',
     'https://a/?name=b.pptx', 'https://a/a%2fb.docx', 'https://a/%ff.docx', 'bad']) {
     expect(documentLink(value)).toBeUndefined()
   }
@@ -35,5 +36,14 @@ test('rejects failed responses, declared or streamed excess data', async () => {
   vi.stubGlobal('fetch', fetch)
   for (const error of ['Download failed', 'Too large', 'Too large']) {
     await expect(download(link, new AbortController().signal)).rejects.toThrow(error)
+  }
+})
+
+
+test('automatic opening can only be enabled for an exact HTTPS host', () => {
+  expect(sitePattern('https://Files.Example/')).toBe('https://files.example/*')
+  for (const raw of ['https://*/', 'https://*.example', 'http://files.example',
+    'https://a:8080', 'https://a/b', 'https://alice@a', 'https://a?q=1', '<all_urls>']) {
+    expect(sitePattern(raw)).toBeUndefined()
   }
 })

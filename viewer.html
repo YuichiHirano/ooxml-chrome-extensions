@@ -46,6 +46,10 @@
       </button>
     </nav>
     <button class="open secondary" hidden>Open file</button>
+    <button class="secondary" id="sites" title="Automatic link settings" aria-label="Link settings">
+      <svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+      <span>Link settings</span>
+    </button>
   </header>
   <input type="file" hidden accept=".docx,.xlsx,.pptx">
   <section id="start">
@@ -78,6 +82,19 @@
     <aside hidden aria-label="Thumbnails"><div></div></aside>
     <main hidden></main>
   </div>
+  <dialog id="settings" aria-labelledby="site-title">
+    <h2 id="site-title">Automatic opening</h2>
+    <p>Open direct Office links in a new viewer tab when you click them on the same site. Only add sites you trust.</p>
+    <form id="enable">
+      <label for="site">HTTPS site</label>
+      <input id="site" required type="url" placeholder="https://example.com" autocomplete="off">
+      <p>Access covers all HTTPS pages and ports on this host. Reload existing tabs after enabling.</p>
+      <button class="primary">Enable for site</button>
+    </form>
+    <p id="feedback" aria-live="polite"></p>
+    <ul></ul>
+    <div><button class="secondary" id="done">Done</button></div>
+  </dialog>
   <dialog id="source" aria-labelledby="source-title">
     <h2 id="source-title">Open linked file</h2>
     <strong></strong>

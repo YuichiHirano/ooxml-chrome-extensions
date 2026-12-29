@@ -1,7 +1,7 @@
 # OOXML Chrome Extensions
 
-This project aims to bring read-only viewing of Office Open XML documents
-to Chrome using [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer).
+View Office Open XML documents in Chrome with the read-only
+viewer powered by [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer).
 
 ## Open a document
 
@@ -36,6 +36,24 @@ query string. The viewer omits cookies and referrers, refuses redirects, and
 limits downloads to 64 MiB and 30 seconds. It does not save source URLs or
 upload files. For sign-in or redirected downloads, save the file yourself
 and open it locally.
+
+## Open links automatically
+
+Automatic opening is off by default. In a viewer tab, choose **Link settings**,
+enter an exact site such as `https://files.example.com`, and choose
+**Enable for site**. Approve the host in Chrome and reload existing site tabs.
+
+The `scripting` permission registers a click listener only on sites you enable.
+Chrome persists the registered host patterns. The extension keeps no list of
+visited pages or opened documents. Choose **Turn off** to remove the listener
+for a site. Chrome retains host access for the context menu until you revoke
+it in the extension settings.
+
+Only ordinary clicks on same-origin HTTPS document links in the top frame
+open a new viewer tab. Links in frames, links targeting other windows,
+download attributes, modified clicks, address-bar navigation and scripted
+downloads keep their normal behavior. Use the context menu for links to
+other hosts. Download failures appear in the viewer without a second request.
 
 ## Development
 

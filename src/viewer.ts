@@ -1,3 +1,4 @@
+import './settings'
 import { openRemote } from './remote'
 import { formatOf, inputError } from './formats'
 import { controls } from './controls'

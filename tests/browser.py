@@ -187,6 +187,60 @@ def check_links(ctx, folder, extension):
     expect(page.locator("#status")).to_contain_text("Cannot download")
     assert requests == [url, blocked], requests
     print("Context menu, access cancellation, HTTPS document and 403 OK")
+    check_auto(ctx, page, origin, url, requests)
+
+
+def check_auto(ctx, settings, origin, url, requests):
+    # Observe defaultPrevented after the extension's document_start listener.
+    # Cancel any remaining navigation so no test link leaves this fixture.
+    html = """
+      <a href="/report.docx?key=private" id="file">Open</a>
+      <a href="/report.docx" download id="download">Download</a>
+      <a href="/blocked.xlsx" id="blocked">Denied</a>
+      <a href="/other" id="normal">Other</a>
+      <a href="https://other.example/report.docx" id="other">External</a>
+      <script>
+        window.addEventListener("click", e => {
+          window.intercepted = e.defaultPrevented
+          e.preventDefault()
+        })
+      </script>
+    """
+    ctx.route(origin + "/index", lambda route: route.fulfill(content_type="text/html", body=html))
+    site = ctx.new_page()
+    site.goto(origin + "/index")
+    site.click("#file")
+    assert site.evaluate("window.intercepted === false")
+    settings.locator("#sites").click()
+    settings.locator("#site").fill(origin)
+    settings.get_by_text("Enable for site").click()
+    expect(settings.locator("#feedback")).to_contain_text("Enabled")
+    site.reload()
+    for target in ("#normal", "#other", "#download"):
+        site.click(target)
+        assert site.evaluate("window.intercepted === false")
+    site.click("#file", modifiers=["Shift"])
+    assert site.evaluate("window.intercepted === false")
+    with ctx.expect_page(timeout=8000) as opened:
+        site.click("#file")
+    preview = opened.value
+    expect(preview.locator("main")).to_have_attribute("data-format", "docx", timeout=15000)
+    assert requests[-1] == url
+    preview.close()
+    before = len(requests)
+    with ctx.expect_page(timeout=8000) as denied:
+        site.click("#blocked")
+    expect(denied.value.locator("#status")).to_contain_text("Cannot download")
+    assert requests[before:] == [origin + "/blocked.xlsx"]
+    denied.value.close()
+    settings.get_by_text("Turn off").click()
+    expect(settings.locator("#settings li")).to_have_count(0)
+    site.click("#file")
+    assert site.evaluate("window.intercepted === false")
+    site.reload()
+    site.click("#file")
+    assert site.evaluate("window.intercepted === false")
+    print("Opt-in, normal links, direct preview and disabling OK")
 
 
 with TemporaryDirectory() as temp, sync_playwright() as pw:
