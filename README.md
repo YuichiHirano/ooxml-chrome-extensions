@@ -3,6 +3,13 @@
 This project aims to bring read-only viewing of Office Open XML documents
 to Chrome using [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer).
 
+## Open a document
+
+Choose a file or drop it onto the viewer tab. Open one DOCX, XLSX or PPTX
+at a time, up to 64 MiB. Documents are read locally without saving a copy.
+Encrypted documents are unsupported. Layout depends on installed fonts,
+and some Office features may not render exactly. Embedded links are inactive.
+
 ## Development
 
 Use Node.js 24 and the pnpm version specified in package.json.
