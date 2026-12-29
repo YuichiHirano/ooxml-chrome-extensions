@@ -1,4 +1,6 @@
 """Exercise the built extension with synthetic documents in an isolated profile."""
+import filecmp
+import gzip
 import json
 import os
 import shutil
@@ -184,11 +186,32 @@ def check_links(ctx, folder, extension):
 
     requests = []
 
+    large = origin + "/large.docx"
+
+    # Keep the large fixture compact on Playwright's control channel. Inflate
+    # it at the fetch boundary to test a real 65 MiB response stream.
+    with (folder / "large.docx").open("rb") as source, gzip.open(folder / "fixture.gz", "wb") as out:
+        shutil.copyfileobj(source, out)
+    ctx.add_init_script("""
+      const originalFetch = window.fetch
+      window.fetch = async (...args) => {
+        const response = await originalFetch(...args)
+        if (response.url !== 'https://files.example/large.docx') return response
+        return new Response(response.body.pipeThrough(new DecompressionStream('gzip')), {
+          headers: { 'Content-Length': response.headers.get('X-Fixture-Size') }
+        })
+      }
+    """)
+
     def respond(route):
         requests.append(route.request.url)
         assert "cookie" not in route.request.headers
         if route.request.url == url:
             route.fulfill(path=folder / "demo.docx")
+        elif route.request.url == large:
+            route.fulfill(path=folder / "fixture.gz", headers={
+                "X-Fixture-Size": str((folder / "large.docx").stat().st_size),
+            })
         else:
             route.fulfill(status=403)
 
@@ -203,6 +226,30 @@ def check_links(ctx, folder, extension):
     assert requests == [url, blocked], requests
     print("Context menu, access cancellation, HTTPS document and 403 OK")
     check_auto(ctx, page, origin, url, requests)
+    for action in ("cancel", "download", "preview"):
+        before = len(requests)
+        tab = menu_open(ctx, granted, large)
+        expect(tab.locator("#source p")).to_contain_text("64 MiB", timeout=30000)
+        expect(tab.locator("main")).to_be_hidden()
+        if action == "preview" and os.environ.get("SCREENSHOTS"):
+            tab.screenshot(path=Path(os.environ["SCREENSHOTS"]) / "large-web.png")
+        if action == "download":
+            with tab.expect_download(timeout=30000) as saved:
+                tab.locator("#download").click()
+            assert saved.value.suggested_filename == "large.docx"
+            assert filecmp.cmp(saved.value.path(), folder / "large.docx", shallow=False)
+            expect(tab.locator("main")).to_be_hidden()
+        elif action == "preview":
+            tab.locator("#preview").click()
+            expect(tab.locator("#filename")).to_have_text("large.docx", timeout=30000)
+            check_ink(tab)
+        else:
+            tab.keyboard.press("Escape")
+            expect(tab.locator("#source")).to_be_hidden()
+            expect(tab.locator("#start")).to_be_visible()
+        assert requests[before:] == [large]
+        tab.close()
+        print("Large web document:", action, "OK")
 
 
 def check_auto(ctx, settings, origin, url, requests):

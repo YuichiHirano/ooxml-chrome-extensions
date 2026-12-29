@@ -35,12 +35,26 @@ on that host. Revoke access in Chrome extension settings. No site access is
 needed to open a local file.
 
 Only use trusted sources. The file host receives the request, including any
-query string. The viewer omits cookies and referrers, refuses redirects, and
-limits web downloads to 64 MiB and 30 seconds. The extension checks the
-declared length and counts bytes as they arrive. This bounds buffering
-before the viewer can check ZIP expansion and document complexity.
-It does not save source URLs or upload files. For larger files, sign-in
-or redirected downloads, save the file yourself and open it locally.
+query string. The viewer omits cookies and referrers, refuses redirects,
+and allows 30 seconds of transfer time. It does not save source URLs or
+upload files. For sign-in or redirected downloads, save the file yourself
+and open it locally.
+
+### Large web files
+
+Files up to and including 64 MiB open without a size prompt. For larger
+files the viewer pauses reading and asks what to do. If the server omits
+or understates the size, the prompt appears when the response crosses
+64 MiB. The time you spend deciding does not count toward the timeout.
+
+- **Open anyway** continues reading and opens the document. This may use
+  significant memory. The viewer's normal resource limits still apply.
+- **Download** saves the file through Chrome without parsing it.
+- **Cancel** or Escape stops the transfer.
+
+Each choice applies only to the current request. The extension uses the
+same response for opening and saving. Chrome may buffer data while the
+prompt is visible.
 
 ## Open links automatically
 
