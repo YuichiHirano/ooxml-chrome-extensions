@@ -1,0 +1,90 @@
+"""Exercise the built extension with synthetic documents in an isolated profile."""
+import os
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from docx import Document
+from openpyxl import Workbook
+from PIL import Image
+from playwright.sync_api import sync_playwright, expect
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+TEXT = "Tokyo \u6771\u4eac"
+
+
+def examples(folder):
+    doc = Document()
+    doc.add_heading(TEXT, 0)
+    doc.add_page_break()
+    doc.add_heading("Second page", 1)
+    doc.save(folder / "demo.docx")
+
+    book = Workbook()
+    book.active.title = "Main"
+    book.active.column_dimensions["A"].width = 30
+    book.active["A1"] = TEXT
+    book.create_sheet("Details")["A1"] = "Second sheet"
+    book.save(folder / "demo.xlsx")
+
+    deck = Presentation()
+    for title in (TEXT, "Second slide"):
+        deck.slides.add_slide(deck.slide_layouts[0]).shapes.title.text = title
+    deck.save(folder / "demo.pptx")
+
+
+def check_ink(page):
+    # Retry while the render worker paints the first visible surface.
+    for _ in range(40):
+        image = Image.open(BytesIO(page.locator("main").screenshot())).convert("L")
+        hist = image.histogram()
+        if sum(hist[:125]) > 200 and sum(hist[245:]) > 10000:
+            return
+        page.wait_for_timeout(150)
+    raise AssertionError("No visible document content")
+
+
+def check(ctx, folder):
+    extension = ctx.browser.new_browser_cdp_session().send(
+        "Extensions.loadUnpacked", {"path": str(ROOT / "dist")}
+    )["id"]
+    page = ctx.pages[0]
+    page.set_default_timeout(8000)
+    errors, network, workers = [], [], []
+    page.on("pageerror", lambda error: (print(error), errors.append(str(error))))
+    page.on("console", lambda msg: print(msg.type, msg.text[:250]) if msg.type == "error" else None)
+    page.on("worker", lambda worker: workers.append(worker.url))
+    ctx.on("request", lambda r: network.append(r.url) if r.url.startswith(("http:", "https:")) else None)
+    ctx.set_offline(True)
+    page.goto(f"chrome-extension://{extension}/viewer.html")
+    for kind in ("docx", "xlsx", "pptx"):
+        workers.clear()
+        page.locator("input[type=file]").set_input_files(folder / f"demo.{kind}")
+        expect(page.locator("main")).to_have_attribute("data-format", kind, timeout=15000)
+        page.locator("main canvas").first.wait_for()
+        check_ink(page)
+        if os.environ.get("SCREENSHOTS"):
+            page.screenshot(path=Path(os.environ["SCREENSHOTS"]) / f"{kind}.png")
+        assert workers, "Expected a document worker"
+        if kind == "xlsx":
+            page.get_by_text("Details", exact=True).click()
+        print(kind, "rendered offline", len(workers), "workers")
+    assert not errors, errors
+    assert not network, network
+
+
+with TemporaryDirectory() as temp, sync_playwright() as pw:
+    folder = Path(temp)
+    examples(folder)
+    context = pw.chromium.launch_persistent_context(
+        folder / "profile", channel="chromium", headless=True,
+        executable_path=os.environ.get("CHROME_PATH"),
+        ignore_default_args=["--disable-extensions"],
+        args=["--enable-unsafe-extension-debugging"],
+    )
+    try:
+        print("Chrome", context.browser.version)
+        check(context, folder)
+    finally:
+        context.close()
