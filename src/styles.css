@@ -99,3 +99,23 @@ body:has(main:not([hidden])) .brand strong { display: none }
   nav { order: 1; flex-basis: 100%; overflow-x: auto; justify-content: safe center }
   #filename { max-width: calc(100% - 155px) }
 }
+#workspace { display: flex; flex: 1; min-height: 0 }
+#workspace:has(main[hidden]) { display: none }
+aside { width: min(156px, 30vw); overflow: auto; background: #eff2f9; border-right: 1px solid #d6daea }
+aside div { position: relative }
+aside button {
+  position: absolute; width: 100%; height: 164px; font-size: 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+}
+aside canvas { max-width: 82%; max-height: 124px; box-shadow: 0 1px 4px #12214838; background: white }
+aside [aria-current=true] { background: #dbe4ff; color: #2444c0; font-weight: 650 }
+aside [aria-current=true] canvas { outline: 2px solid var(--accent) }
+aside button:hover { background: #e4eaff }
+#search {
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+  padding: 6px 16px; background: white; border-bottom: 1px solid var(--line);
+}
+#search input { min-width: 0; padding: 6px 10px; border-radius: 6px; border: 1px solid #b9c6df; font: inherit }
+#search button { padding: 0 9px; border-radius: 4px; font-size: 19px }
+#search button:hover { background: #edf1ff }
+#search span { font-size: 13px; margin-inline: 6px; white-space: nowrap }

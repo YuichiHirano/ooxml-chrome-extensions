@@ -14,6 +14,12 @@ Use the toolbar to zoom, reset to 100%, fit the width or page, and enter
 fullscreen. Jump to a page or slide by number, or switch worksheets with
 the tabs at the bottom of the workbook.
 
+Use **Find** (Ctrl+F or Command+F) to search across pages, slides or sheets.
+Press Enter for the next result, Shift+Enter for the previous result and
+Escape to close search. Outside text fields, + and - zoom, and 0 resets
+the scale. For DOCX and PPTX, use Page Up and Page Down to navigate or
+select a preview in the thumbnail sidebar.
+
 ## Development
 
 Use Node.js 24 and the pnpm version specified in package.json.
