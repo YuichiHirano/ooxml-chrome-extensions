@@ -20,6 +20,7 @@ export async function render(host: HTMLElement, kind: Format, bytes: ArrayBuffer
         view,
         position: () => view.topVisiblePage,
         count: () => view.pageCount,
+        thumbnail: (index: number) => engine.renderPageToBitmap(index, { width: 108, dpr: 1 }),
         go: (index: number) => view.scrollToPage(index),
         dispose() { view.destroy(); engine.destroy() },
       }
@@ -32,6 +33,7 @@ export async function render(host: HTMLElement, kind: Format, bytes: ArrayBuffer
         view,
         position: () => view.topVisibleSlide,
         count: () => view.slideCount,
+        thumbnail: (index: number) => engine.renderSlideToBitmap(index, { width: 108, dpr: 1 }),
         go: (index: number) => view.scrollToSlide(index),
         dispose() { view.destroy(); engine.destroy() },
       }
