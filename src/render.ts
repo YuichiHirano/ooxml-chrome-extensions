@@ -1,21 +1,40 @@
 import type { Format } from './formats'
 
-export async function render(host: HTMLElement, kind: Format, bytes: ArrayBuffer) {
+export async function render(host: HTMLElement, kind: Format, bytes: ArrayBuffer, refresh: () => void) {
   // Document links are inert. A document cannot navigate the extension or open a tab.
-  const options = { onHyperlinkClick: () => {}, enableTextSelection: true }
+  const options = {
+    onHyperlinkClick: () => {},
+    enableTextSelection: true,
+    onVisiblePageChange: refresh,
+    onVisibleSlideChange: refresh,
+    onScaleChange: refresh,
+    onSheetChange: refresh,
+  }
   const load = { mode: 'worker' as const }
   switch (kind) {
     case 'docx': {
       const { DocxDocument, DocxScrollViewer } = await import('@silurus/ooxml/docx')
       const engine = await DocxDocument.load(bytes, load)
       const view = DocxScrollViewer.fromDocument(host, engine, options)
-      return { view, dispose() { view.destroy(); engine.destroy() } }
+      return {
+        view,
+        position: () => view.topVisiblePage,
+        count: () => view.pageCount,
+        go: (index: number) => view.scrollToPage(index),
+        dispose() { view.destroy(); engine.destroy() },
+      }
     }
     case 'pptx': {
       const { PptxPresentation, PptxScrollViewer } = await import('@silurus/ooxml/pptx')
       const engine = await PptxPresentation.load(bytes, load)
       const view = PptxScrollViewer.fromPresentation(host, engine, options)
-      return { view, dispose() { view.destroy(); engine.destroy() } }
+      return {
+        view,
+        position: () => view.topVisibleSlide,
+        count: () => view.slideCount,
+        go: (index: number) => view.scrollToSlide(index),
+        dispose() { view.destroy(); engine.destroy() },
+      }
     }
     case 'xlsx': {
       const { XlsxViewer } = await import('@silurus/ooxml/xlsx')
@@ -30,3 +49,5 @@ export async function render(host: HTMLElement, kind: Format, bytes: ArrayBuffer
     }
   }
 }
+
+export type Session = Awaited<ReturnType<typeof render>>

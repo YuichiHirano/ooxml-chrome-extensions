@@ -73,6 +73,26 @@ def check(ctx, folder):
             page.screenshot(path=Path(os.environ["SCREENSHOTS"]) / f"{kind}.png")
         assert workers, "Expected a worker for the first load of each format"
         assert page.workers, "Expected an active document worker"
+        scale = page.locator("#scale")
+        initial = scale.inner_text()
+        page.locator("#minus").click()
+        expect(scale).not_to_have_text(initial)
+        page.locator("#scale").click()
+        expect(scale).to_have_text("100%")
+        page.locator("#width").click()
+        if kind != "xlsx":
+            page.locator("#next").click()
+            expect(page.locator("#page")).to_have_value("2")
+            page.locator("#prev").click()
+            expect(page.locator("#page")).to_have_value("1")
+        if kind == "docx":
+            page.locator("#fullscreen").click()
+            page.wait_for_function("!!document.fullscreenElement")
+            page.locator("#fullscreen").click()
+            page.wait_for_function("!document.fullscreenElement")
+            page.set_viewport_size({"width": 540, "height": 680})
+            page.locator("#fit").click()
+            page.set_viewport_size({"width": 1280, "height": 720})
         if kind == "xlsx":
             page.get_by_text("Details", exact=True).click()
         print(kind, "rendered offline", len(page.workers), "workers")

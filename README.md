@@ -10,6 +10,10 @@ at a time, up to 64 MiB. Documents are read locally without saving a copy.
 Encrypted documents are unsupported. Layout depends on installed fonts,
 and some Office features may not render exactly. Embedded links are inactive.
 
+Use the toolbar to zoom, reset to 100%, fit the width or page, and enter
+fullscreen. Jump to a page or slide by number, or switch worksheets with
+the tabs at the bottom of the workbook.
+
 ## Development
 
 Use Node.js 24 and the pnpm version specified in package.json.
