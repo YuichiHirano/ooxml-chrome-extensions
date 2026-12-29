@@ -20,6 +20,23 @@ Escape to close search. Outside text fields, + and - zoom, and 0 resets
 the scale. For DOCX and PPTX, use Page Up and Page Down to navigate or
 select a preview in the thumbnail sidebar.
 
+## Open a web link
+
+Right-click an HTTPS link and choose **Open in OOXML Viewer**. The link path
+must end in .docx, .xlsx or .pptx. The menu also appears on other HTTPS
+links, which the viewer rejects before downloading.
+
+The extension uses `contextMenus` to add the command. Chrome asks for optional
+access to the file host the first time. This covers all HTTPS paths and ports
+on that host. Revoke access in Chrome extension settings. No site access is
+needed to open a local file.
+
+Only use trusted sources. The file host receives the request, including any
+query string. The viewer omits cookies and referrers, refuses redirects, and
+limits downloads to 64 MiB and 30 seconds. It does not save source URLs or
+upload files. For sign-in or redirected downloads, save the file yourself
+and open it locally.
+
 ## Development
 
 Use Node.js 24 and the pnpm version specified in package.json.

@@ -1,3 +1,4 @@
+import { openRemote } from './remote'
 import { formatOf, inputError } from './formats'
 import { controls } from './controls'
 import { render, type Session } from './render'
@@ -32,6 +33,13 @@ async function openFile(file: File) {
   const problem = inputError(file.name, file.size)
   if (problem) return notify(problem)
   const format = formatOf(file.name)!
+  // Once a file is selected, disallow network connections for the lifetime of this tab.
+  if (!document.querySelector("meta[http-equiv]")) {
+    const policy = document.createElement("meta")
+    policy.httpEquiv = "Content-Security-Policy"
+    policy.content = "connect-src 'self'"
+    document.head.append(policy)
+  }
   busy = true
   notify('Opening file…')
   reset()
@@ -80,3 +88,5 @@ document.ondrop = event => {
   if (files?.length === 1) void openFile(files[0])
   else notify('Drop one document at a time.')
 }
+
+void openRemote(openFile, notify)

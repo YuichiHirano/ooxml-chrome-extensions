@@ -119,3 +119,12 @@ aside button:hover { background: #e4eaff }
 #search button { padding: 0 9px; border-radius: 4px; font-size: 19px }
 #search button:hover { background: #edf1ff }
 #search span { font-size: 13px; margin-inline: 6px; white-space: nowrap }
+dialog {
+  max-width: min(440px, 94vw); color: inherit; border: 1px solid var(--line);
+  border-radius: 18px; padding: 26px; overflow-wrap: anywhere;
+}
+dialog::backdrop { background: #18244566 }
+dialog h2 { margin: 0 0 12px; letter-spacing: -.5px }
+dialog p { margin: 12px 0 20px }
+dialog div { display: flex; justify-content: flex-end; gap: 10px }
+dialog button.primary, dialog button.secondary { margin: 0; padding: 9px 14px }
