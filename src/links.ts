@@ -3,7 +3,7 @@ import { formatOf, maxBytes } from './formats'
 export function documentLink(raw: unknown) {
   if (typeof raw !== 'string' || !URL.canParse(raw)) return
   const url = new URL(raw)
-  if (url.protocol !== 'https:' || url.username || url.password) return
+  if (url.protocol !== 'https:' || url.username || url.password || url.hostname.includes('*')) return
   let name: string
   try {
     name = decodeURIComponent(url.pathname.split('/').pop()!)
