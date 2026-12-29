@@ -58,6 +58,11 @@ def check(ctx, folder):
     ctx.on("request", lambda r: network.append(r.url) if r.url.startswith(("http:", "https:")) else None)
     ctx.set_offline(True)
     page.goto(f"chrome-extension://{extension}/viewer.html")
+    if os.environ.get("SCREENSHOTS"):
+        page.screenshot(path=Path(os.environ["SCREENSHOTS"]) / "start.png")
+    picker = page.locator("input[type=file]")
+    picker.set_input_files({"name": "corrupt.docx", "mimeType": "application/octet-stream", "buffer": b"bad"})
+    expect(page.get_by_role("status")).to_contain_text("Cannot open")
     for kind in ("docx", "xlsx", "pptx"):
         workers.clear()
         page.locator("input[type=file]").set_input_files(folder / f"demo.{kind}")
@@ -66,10 +71,17 @@ def check(ctx, folder):
         check_ink(page)
         if os.environ.get("SCREENSHOTS"):
             page.screenshot(path=Path(os.environ["SCREENSHOTS"]) / f"{kind}.png")
-        assert workers, "Expected a document worker"
+        assert workers, "Expected a worker for the first load of each format"
+        assert page.workers, "Expected an active document worker"
         if kind == "xlsx":
             page.get_by_text("Details", exact=True).click()
-        print(kind, "rendered offline", len(workers), "workers")
+        print(kind, "rendered offline", len(page.workers), "workers")
+    page.evaluate("""async bytes => {
+        const data = new DataTransfer()
+        data.items.add(new File([new Uint8Array(bytes)], "dropped.pptx"))
+        document.dispatchEvent(new DragEvent("drop", {dataTransfer: data}))
+    }""", list((folder / "demo.pptx").read_bytes()))
+    expect(page.locator("#filename")).to_have_text("dropped.pptx")
     assert not errors, errors
     assert not network, network
 

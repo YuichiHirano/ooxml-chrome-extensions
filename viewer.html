@@ -1,8 +1,46 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<title>OOXML Viewer</title>
-<input type="file" accept=".docx,.pptx,.xlsx">
-<main style="height:90vh"></main>
-<script type="module" src="/src/viewer.ts"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OOXML Viewer</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#a1b9ff" d="m2 9 14-7 14 7-14 7z"/>
+        <path fill="#4767ef" d="m2 15 14-7 14 7-14 7z"/>
+        <path fill="#183393" d="m2 21 14-7 14 7-14 7z"/>
+      </svg>
+      <strong>OOXML Viewer</strong>
+    </div>
+    <span id="filename"></span>
+    <button class="open secondary" hidden>Open file</button>
+  </header>
+  <input type="file" hidden accept=".docx,.xlsx,.pptx">
+  <section id="start">
+    <div id="drop">
+      <div class="files" aria-hidden="true">
+        <div class="paper blue"><b>W</b><i></i></div>
+        <div class="paper green"><b>X</b><i></i></div>
+        <div class="paper orange"><b>P</b><i></i></div>
+      </div>
+      <h1>Open an Office file</h1>
+      <p>Drag and drop a DOCX, XLSX or PPTX file here</p>
+      <button class="open primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 3h9v3M3 19h16l3-8H6z"/></svg>
+        Choose file
+      </button>
+    </div>
+    <p class="privacy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Files stay on your device
+    </p>
+  </section>
+  <main hidden></main>
+  <div id="status" role="status" hidden></div>
+  <script type="module" src="/src/viewer.ts"></script>
+</body>
 </html>
