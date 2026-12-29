@@ -1,5 +1,7 @@
 """Exercise the built extension with synthetic documents in an isolated profile."""
+import json
 import os
+import shutil
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -126,6 +128,65 @@ def check(ctx, folder):
     expect(page.locator("#filename")).to_have_text("dropped.pptx")
     assert not errors, errors
     assert not network, network
+    ctx.set_offline(False)
+    check_links(ctx, folder, extension)
+
+
+def menu_open(ctx, extension, url):
+    # Headless Chrome has no native context menu. Dispatch its extension event.
+    worker = next(w for w in ctx.service_workers if extension in w.url)
+    with ctx.expect_page(timeout=8000) as opened:
+        worker.evaluate("""url => chrome.contextMenus.onClicked.dispatch({
+          menuItemId: 'open-ooxml', linkUrl: url
+        })""", url)
+    page = opened.value
+    page.set_default_timeout(8000)
+    return page
+
+
+def check_links(ctx, folder, extension):
+    origin = "https://files.example"
+    url = origin + "/report.docx?key=private"
+    page = menu_open(ctx, extension, url)
+    expect(page.locator("#source")).to_be_visible()
+    assert "private" not in page.url
+    page.locator("#cancel").click()
+    expect(page.locator("#source")).not_to_be_visible()
+    page.close()
+
+    # A second temporary build pre-grants the fixture host only. No real network.
+    fixture = folder / "permitted"
+    shutil.copytree(ROOT / "dist", fixture)
+    manifest = fixture / "manifest.json"
+    config = json.loads(manifest.read_text())
+    config["host_permissions"] = [origin + "/*"]
+    manifest.write_text(json.dumps(config))
+    granted = ctx.browser.new_browser_cdp_session().send(
+        "Extensions.loadUnpacked", {"path": str(fixture)}
+    )["id"]
+    if not any(granted in w.url for w in ctx.service_workers):
+        ctx.wait_for_event("serviceworker", predicate=lambda w: granted in w.url, timeout=8000)
+
+    requests = []
+
+    def respond(route):
+        requests.append(route.request.url)
+        assert "cookie" not in route.request.headers
+        if route.request.url == url:
+            route.fulfill(path=folder / "demo.docx")
+        else:
+            route.fulfill(status=403)
+
+    ctx.route(origin + "/**", respond)
+    page = menu_open(ctx, granted, url)
+    expect(page.locator("main")).to_have_attribute("data-format", "docx", timeout=15000)
+    assert "private" not in page.url
+    page.close()
+    blocked = origin + "/blocked.xlsx"
+    page = menu_open(ctx, granted, blocked)
+    expect(page.locator("#status")).to_contain_text("Cannot download")
+    assert requests == [url, blocked], requests
+    print("Context menu, access cancellation, HTTPS document and 403 OK")
 
 
 with TemporaryDirectory() as temp, sync_playwright() as pw:

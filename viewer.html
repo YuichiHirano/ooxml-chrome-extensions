@@ -78,6 +78,15 @@
     <aside hidden aria-label="Thumbnails"><div></div></aside>
     <main hidden></main>
   </div>
+  <dialog id="source" aria-labelledby="source-title">
+    <h2 id="source-title">Open linked file</h2>
+    <strong></strong>
+    <p></p>
+    <div>
+      <button class="secondary" id="cancel">Cancel</button>
+      <button class="primary" id="allow">Allow and open</button>
+    </div>
+  </dialog>
   <div id="status" role="status" hidden></div>
   <script type="module" src="/src/viewer.ts"></script>
 </body>
