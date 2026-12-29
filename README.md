@@ -3,6 +3,11 @@
 View Office Open XML documents in Chrome with the read-only
 viewer powered by [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer).
 
+For repository files in **github.dev**, see the separate
+[OOXML Web Preview extension](vscode/README.md) for VS Code for the Web.
+It builds as a VSIX and needs Marketplace publication for installation
+from the Extensions view. The instructions below cover the Chrome extension.
+
 ## Open a document
 
 Choose a file or drop it onto the viewer tab. Open one DOCX, XLSX or PPTX

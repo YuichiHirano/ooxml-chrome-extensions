@@ -1,0 +1,4 @@
+# Browser tests use Python Playwright. VSIX packaging does not require signing.
+allowBuilds:
+  '@playwright/browser-chromium': false
+  '@vscode/vsce-sign': false

@@ -1,0 +1,43 @@
+{
+  "name": "ooxml-web-preview",
+  "displayName": "OOXML Web Preview",
+  "description": "Preview Word, Excel and PowerPoint files in read-only editor tabs in VS Code for the Web.",
+  "version": "0.1.0",
+  "publisher": "YuichiHirano",
+  "license": "SEE LICENSE IN dist/LICENSE",
+  "files": ["dist", "README.md"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YuichiHirano/ooxml-chrome-extensions.git",
+    "directory": "vscode"
+  },
+  "engines": { "vscode": "^1.96.0" },
+  "categories": ["Visualization"],
+  "browser": "./dist/extension.js",
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": { "supported": true }
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "ooxmlWebPreview.docx",
+        "displayName": "OOXML Word Preview",
+        "selector": [{ "filenamePattern": "*.[dD][oO][cC][xX]" }],
+        "priority": "default"
+      },
+      {
+        "viewType": "ooxmlWebPreview.xlsx",
+        "displayName": "OOXML Excel Preview",
+        "selector": [{ "filenamePattern": "*.[xX][lL][sS][xX]" }],
+        "priority": "default"
+      },
+      {
+        "viewType": "ooxmlWebPreview.pptx",
+        "displayName": "OOXML PowerPoint Preview",
+        "selector": [{ "filenamePattern": "*.[pP][pP][tT][xX]" }],
+        "priority": "default"
+      }
+    ]
+  }
+}

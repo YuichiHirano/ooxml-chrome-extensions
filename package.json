@@ -6,13 +6,19 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node notices.mjs",
     "test": "vitest run",
-    "e2e": "python tests/browser.py"
+    "e2e": "python tests/browser.py",
+    "build:web": "tsc --noEmit -p vscode/tsconfig.webview.json && tsc -p vscode && vite build --config vscode/vite.config.mjs && node notices.mjs vscode/dist",
+    "package:web": "pnpm build:web && cd vscode && vsce package --no-dependencies --out ../ooxml-web-preview.vsix",
+    "e2e:web": "python tests/webhost.py"
   },
   "dependencies": {
     "@silurus/ooxml": "0.92.0"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",
+    "@types/vscode": "1.96.0",
+    "@vscode/test-web": "0.0.81",
+    "@vscode/vsce": "4.1.1",
     "typescript": "~5.9.3",
     "vite": "^8.0.0",
     "vitest": "^4.0.0"
