@@ -1,4 +1,4 @@
-import { documentLink, download } from './links'
+import { documentLink, download, DownloadTooLargeError } from './links'
 
 export async function openRemote(open: (file: File) => Promise<void>, notify: (message: string) => void) {
   const ticket = location.hash.slice(1)
@@ -33,10 +33,12 @@ export async function openRemote(open: (file: File) => Promise<void>, notify: (m
       const file = await download(link!, AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]))
       dialog.close()
       if (!controller.signal.aborted) await open(file)
-    } catch {
+    } catch (error) {
       dialog.close()
       if (!controller.signal.aborted) {
-        notify('Cannot download this file. Check access or download it yourself and open it locally.')
+        notify(error instanceof DownloadTooLargeError
+          ? error.message
+          : 'Cannot download this file. Check access or download it yourself and open it locally.')
       }
     }
   }

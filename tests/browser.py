@@ -5,6 +5,7 @@ import shutil
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from docx import Document
 from openpyxl import Workbook
@@ -126,6 +127,20 @@ def check(ctx, folder):
         document.dispatchEvent(new DragEvent("drop", {dataTransfer: data}))
     }""", list((folder / "demo.pptx").read_bytes()))
     expect(page.locator("#filename")).to_have_text("dropped.pptx")
+    # Increase the on-disk size without making the rendered document complex.
+    large = folder / "large.docx"
+    shutil.copyfile(folder / "demo.docx", large)
+    with ZipFile(large, "a") as archive, archive.open("customXml/extra.xml", "w") as part:
+        part.write(b"<extra>")
+        block = b" " * (1024 * 1024)
+        for _ in range(65):
+            part.write(block)
+        part.write(b"</extra>")
+    assert large.stat().st_size > 64 * 1024 * 1024
+    picker.set_input_files(large)
+    expect(page.locator("#filename")).to_have_text("large.docx", timeout=30000)
+    check_ink(page)
+    print("Local DOCX over 64 MiB rendered offline")
     assert not errors, errors
     assert not network, network
     ctx.set_offline(False)

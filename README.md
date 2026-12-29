@@ -6,7 +6,10 @@ viewer powered by [office-open-xml-viewer](https://github.com/yukiyokotani/offic
 ## Open a document
 
 Choose a file or drop it onto the viewer tab. Open one DOCX, XLSX or PPTX
-at a time, up to 64 MiB. Documents are read locally without saving a copy.
+at a time. The extension sets no file size cap for local files. It reads
+each file into memory without saving a copy. Available memory and the
+[viewer's resource limits](https://github.com/yukiyokotani/office-open-xml-viewer/blob/5c2b335d23adc6b655337930214d30c4a446fed1/README.md#security--privacy)
+still apply.
 Encrypted documents are unsupported. Layout depends on installed fonts,
 and some Office features may not render exactly. Embedded links are inactive.
 
@@ -33,9 +36,11 @@ needed to open a local file.
 
 Only use trusted sources. The file host receives the request, including any
 query string. The viewer omits cookies and referrers, refuses redirects, and
-limits downloads to 64 MiB and 30 seconds. It does not save source URLs or
-upload files. For sign-in or redirected downloads, save the file yourself
-and open it locally.
+limits web downloads to 64 MiB and 30 seconds. The extension checks the
+declared length and counts bytes as they arrive. This bounds buffering
+before the viewer can check ZIP expansion and document complexity.
+It does not save source URLs or upload files. For larger files, sign-in
+or redirected downloads, save the file yourself and open it locally.
 
 ## Open links automatically
 

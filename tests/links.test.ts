@@ -1,7 +1,6 @@
 import { sitePattern } from '../src/sites'
 import { afterEach, expect, test, vi } from 'vitest'
-import { documentLink, download } from '../src/links'
-import { maxBytes } from '../src/formats'
+import { documentLink, download, DownloadTooLargeError } from '../src/links'
 
 const link = documentLink('https://files.example/A%20B.XLSX?key=test#ignored')!
 
@@ -28,17 +27,33 @@ test('fetches one document without credentials, referrer, cache or redirects', a
   }))
 })
 
-test('rejects failed responses, declared or streamed excess data', async () => {
-  const chunk = new Uint8Array(1024 * 1024)
-  const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 403 }))
-    .mockResolvedValueOnce(new Response('x', { headers: { 'Content-Length': String(maxBytes + 1) } }))
-    .mockResolvedValueOnce(new Response(new ReadableStream({ pull(c) { c.enqueue(chunk) } })))
-  vi.stubGlobal('fetch', fetch)
-  for (const error of ['Download failed', 'Too large', 'Too large']) {
-    await expect(download(link, new AbortController().signal)).rejects.toThrow(error)
-  }
+test('rejects failed responses', async () => {
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }))
+  await expect(download(link, new AbortController().signal)).rejects.toThrow('Download failed')
 })
 
+test.each([String(64 * 1024 * 1024 + 1), '1', null])(
+  'cancels oversized downloads with Content-Length %s',
+  async length => {
+    const cancel = vi.fn()
+    const chunk = new Uint8Array(1024 * 1024)
+    let reads = 0
+    const body = new ReadableStream({
+      pull(controller) {
+        if (++reads > 66) controller.close()
+        else controller.enqueue(chunk)
+      },
+      cancel,
+    })
+    const headers = new Headers()
+    if (length) headers.set('Content-Length', length)
+    vi.stubGlobal('fetch', async () => new Response(body, { headers }))
+    await expect(download(link, new AbortController().signal)).rejects.toThrow(DownloadTooLargeError)
+    expect(cancel).toHaveBeenCalledOnce()
+    if (Number(length) > 64 * 1024 * 1024) expect(reads).toBeLessThanOrEqual(1)
+    else expect(reads).toBeGreaterThanOrEqual(65)
+  },
+)
 
 test('automatic opening can only be enabled for an exact HTTPS host', () => {
   expect(sitePattern('https://Files.Example/')).toBe('https://files.example/*')

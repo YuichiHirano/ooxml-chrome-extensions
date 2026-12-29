@@ -1,4 +1,4 @@
-import { formatOf, maxBytes } from './formats'
+import { formatOf } from './formats'
 
 export function documentLink(raw: unknown) {
   if (typeof raw !== 'string' || !URL.canParse(raw)) return
@@ -18,6 +18,16 @@ export function documentLink(raw: unknown) {
 
 export type DocumentLink = NonNullable<ReturnType<typeof documentLink>>
 
+// The viewer's archive limits apply only after the response has been buffered.
+const maxDownloadMiB = 64
+const maxDownloadBytes = maxDownloadMiB * 1024 * 1024
+
+export class DownloadTooLargeError extends Error {
+  constructor() {
+    super(`Downloads are limited to ${maxDownloadMiB} MiB. Save the file and open it locally.`)
+  }
+}
+
 export async function download(link: DocumentLink, signal: AbortSignal) {
   const response = await fetch(link.url, {
     credentials: 'omit',
@@ -27,9 +37,9 @@ export async function download(link: DocumentLink, signal: AbortSignal) {
     signal,
   })
   if (!response.ok || !response.body) throw new Error('Download failed')
-  if (Number(response.headers.get('Content-Length')) > maxBytes) {
+  if (Number(response.headers.get('Content-Length')) > maxDownloadBytes) {
     await response.body.cancel()
-    throw new Error('Too large')
+    throw new DownloadTooLargeError()
   }
   const reader = response.body.getReader()
   const chunks: BlobPart[] = []
@@ -38,9 +48,9 @@ export async function download(link: DocumentLink, signal: AbortSignal) {
     const { value, done } = await reader.read()
     if (done) break
     size += value.byteLength
-    if (size > maxBytes) {
+    if (size > maxDownloadBytes) {
       await reader.cancel()
-      throw new Error('Too large')
+      throw new DownloadTooLargeError()
     }
     chunks.push(value)
   }
