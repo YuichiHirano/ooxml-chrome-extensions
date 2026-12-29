@@ -6,7 +6,10 @@ viewer powered by [office-open-xml-viewer](https://github.com/yukiyokotani/offic
 ## Open a document
 
 Choose a file or drop it onto the viewer tab. Open one DOCX, XLSX or PPTX
-at a time, up to 64 MiB. Documents are read locally without saving a copy.
+at a time. The extension sets no file size cap for local files. It reads
+each file into memory without saving a copy. Available memory and the
+[viewer's resource limits](https://github.com/yukiyokotani/office-open-xml-viewer/blob/5c2b335d23adc6b655337930214d30c4a446fed1/README.md#security--privacy)
+still apply.
 Encrypted documents are unsupported. Layout depends on installed fonts,
 and some Office features may not render exactly. Embedded links are inactive.
 
@@ -32,10 +35,26 @@ on that host. Revoke access in Chrome extension settings. No site access is
 needed to open a local file.
 
 Only use trusted sources. The file host receives the request, including any
-query string. The viewer omits cookies and referrers, refuses redirects, and
-limits downloads to 64 MiB and 30 seconds. It does not save source URLs or
+query string. The viewer omits cookies and referrers, refuses redirects,
+and allows 30 seconds of transfer time. It does not save source URLs or
 upload files. For sign-in or redirected downloads, save the file yourself
 and open it locally.
+
+### Large web files
+
+Files up to and including 64 MiB open without a size prompt. For larger
+files the viewer pauses reading and asks what to do. If the server omits
+or understates the size, the prompt appears when the response crosses
+64 MiB. The time you spend deciding does not count toward the timeout.
+
+- **Open anyway** continues reading and opens the document. This may use
+  significant memory. The viewer's normal resource limits still apply.
+- **Download** saves the file through Chrome without parsing it.
+- **Cancel** or Escape stops the transfer.
+
+Each choice applies only to the current request. The extension uses the
+same response for opening and saving. Chrome may buffer data while the
+prompt is visible.
 
 ## Open links automatically
 

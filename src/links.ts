@@ -1,4 +1,4 @@
-import { formatOf, maxBytes } from './formats'
+import { formatOf } from './formats'
 
 export function documentLink(raw: unknown) {
   if (typeof raw !== 'string' || !URL.canParse(raw)) return
@@ -18,31 +18,68 @@ export function documentLink(raw: unknown) {
 
 export type DocumentLink = NonNullable<ReturnType<typeof documentLink>>
 
-export async function download(link: DocumentLink, signal: AbortSignal) {
-  const response = await fetch(link.url, {
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    cache: 'no-store',
-    signal,
-  })
-  if (!response.ok || !response.body) throw new Error('Download failed')
-  if (Number(response.headers.get('Content-Length')) > maxBytes) {
-    await response.body.cancel()
-    throw new Error('Too large')
+// Ask before a large response reaches the viewer. The parser only checks the archive later.
+export const promptMiB = 64
+const promptBytes = promptMiB * 1024 * 1024
+export type LargeFileChoice = 'open' | 'download' | 'cancel'
+
+export async function download(
+  link: DocumentLink,
+  signal: AbortSignal,
+  choose: (declaredBytes: number | null) => Promise<LargeFileChoice>,
+) {
+  const timeout = new AbortController()
+  let remaining = 30_000
+  const started = performance.now()
+  let timer = setTimeout(() => timeout.abort(), remaining)
+  const transfer = AbortSignal.any([signal, timeout.signal])
+  let choice: LargeFileChoice | undefined
+
+  // Pause consumption and the network timeout while the user decides.
+  async function confirmSize(declaredBytes: number | null) {
+    transfer.throwIfAborted()
+    clearTimeout(timer)
+    remaining -= performance.now() - started
+    const action = await choose(declaredBytes)
+    if (action === 'cancel') throw new DOMException('Cancelled', 'AbortError')
+    transfer.throwIfAborted()
+    timer = setTimeout(() => timeout.abort(), Math.max(0, remaining))
+    return action
   }
-  const reader = response.body.getReader()
-  const chunks: BlobPart[] = []
-  let size = 0
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    size += value.byteLength
-    if (size > maxBytes) {
-      await reader.cancel()
-      throw new Error('Too large')
+
+  try {
+    const response = await fetch(link.url, {
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      signal: transfer,
+    })
+    if (!response.ok || !response.body) throw new Error('Download failed')
+    const declared = Number(response.headers.get('Content-Length'))
+    if (declared > promptBytes) {
+      try {
+        choice = await confirmSize(declared)
+      } catch (error) {
+        await response.body.cancel().catch(() => {})
+        throw error
+      }
     }
-    chunks.push(value)
+
+    // Count actual bytes even with absent or inaccurate headers. Backpressure
+    // keeps the same response alive without issuing a second, possibly signed, GET.
+    let received = 0
+    const checked = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      async transform(chunk, controller) {
+        received += chunk.byteLength
+        if (!choice && received > promptBytes) choice = await confirmSize(null)
+        controller.enqueue(chunk)
+      },
+    }), { signal: transfer })
+    const blob = await new Response(checked).blob()
+    transfer.throwIfAborted()
+    return { file: new File([blob], link.name), action: choice ?? 'open' }
+  } finally {
+    clearTimeout(timer)
   }
-  return new File(chunks, link.name)
 }
