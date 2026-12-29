@@ -1,5 +1,6 @@
 import { formatOf, inputError } from './formats'
-import { render } from './render'
+import { controls } from './controls'
+import { render, type Session } from './render'
 
 const host = document.querySelector('main')!
 const picker = document.querySelector<HTMLInputElement>('input[type=file]')!
@@ -7,7 +8,8 @@ const start = document.querySelector<HTMLElement>('#start')!
 const filename = document.querySelector<HTMLElement>('#filename')!
 const status = document.querySelector<HTMLElement>('#status')!
 const openButton = document.querySelector<HTMLButtonElement>('header .open')!
-let current: Awaited<ReturnType<typeof render>> | undefined
+let current: Session | undefined
+const toolbar = controls(() => current)
 let busy = false
 
 function notify(message: string) {
@@ -16,6 +18,7 @@ function notify(message: string) {
 }
 
 function reset() {
+  toolbar.hide()
   current?.dispose()
   current = undefined
   host.replaceChildren()
@@ -36,7 +39,10 @@ async function openFile(file: File) {
   host.hidden = false
   openButton.disabled = true
   try {
-    current = await render(host, format, await file.arrayBuffer())
+    toolbar.show(format)
+    openButton.hidden = false
+    current = await render(host, format, await file.arrayBuffer(), toolbar.refresh)
+    toolbar.refresh()
     filename.textContent = file.name
     document.title = file.name + ' · OOXML Viewer'
     host.dataset.format = format

@@ -17,6 +17,28 @@
       <strong>OOXML Viewer</strong>
     </div>
     <span id="filename"></span>
+    <nav hidden aria-label="Document controls">
+      <div id="pages">
+        <button id="prev" title="Previous" aria-label="Previous">&#8249;</button>
+        <input id="page" type="number" min="1" aria-label="Page or slide">
+        <span id="total"></span>
+        <button id="next" title="Next" aria-label="Next">&#8250;</button>
+      </div>
+      <div>
+        <button id="minus" title="Zoom out" aria-label="Zoom out">&#8722;</button>
+        <button id="scale" title="Reset zoom"></button>
+        <button id="plus" title="Zoom in" aria-label="Zoom in">+</button>
+      </div>
+      <button id="width" title="Fit width" aria-label="Fit width">
+        <svg viewBox="0 0 24 24"><path d="M2 5v14M22 5v14M9 9l-3 3 3 3m6-6 3 3-3 3M6 12h12"/></svg>
+      </button>
+      <button id="fit" title="Fit page" aria-label="Fit page">
+        <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M9 8l3-3 3 3m-6 8 3 3 3-3M12 5v14"/></svg>
+      </button>
+      <button id="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M3 15v6h6m6 0h6v-6"/></svg>
+      </button>
+    </nav>
     <button class="open secondary" hidden>Open file</button>
   </header>
   <input type="file" hidden accept=".docx,.xlsx,.pptx">
