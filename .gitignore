@@ -3,3 +3,5 @@ dist/
 coverage/
 __pycache__/
 *.zip
+*.vsix
+.vscode-test-web/

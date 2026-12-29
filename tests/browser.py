@@ -243,17 +243,18 @@ def check_auto(ctx, settings, origin, url, requests):
     print("Opt-in, normal links, direct preview and disabling OK")
 
 
-with TemporaryDirectory() as temp, sync_playwright() as pw:
-    folder = Path(temp)
-    examples(folder)
-    context = pw.chromium.launch_persistent_context(
-        folder / "profile", channel="chromium", headless=True,
-        executable_path=os.environ.get("CHROME_PATH"),
-        ignore_default_args=["--disable-extensions"],
-        args=["--enable-unsafe-extension-debugging"],
-    )
-    try:
-        print("Chrome", context.browser.version)
-        check(context, folder)
-    finally:
-        context.close()
+if __name__ == "__main__":
+    with TemporaryDirectory() as temp, sync_playwright() as pw:
+        folder = Path(temp)
+        examples(folder)
+        context = pw.chromium.launch_persistent_context(
+            folder / "profile", channel="chromium", headless=True,
+            executable_path=os.environ.get("CHROME_PATH"),
+            ignore_default_args=["--disable-extensions"],
+            args=["--enable-unsafe-extension-debugging"],
+        )
+        try:
+            print("Chrome", context.browser.version)
+            check(context, folder)
+        finally:
+            context.close()
